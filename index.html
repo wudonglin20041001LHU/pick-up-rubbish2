@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>SDGs不塑永續-淨灘</title>
+
+<style>
+body {
+    margin: 0;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+}
+
+/* 🌈 天空區（獨立一層） */
+#sky {
+    position: absolute;
+    width: 100%;
+    height: 65%;
+
+    background: linear-gradient(
+        to bottom,
+        #2f80ed 0%,    /* 深藍 */
+        #56ccf2 40%,   /* 中藍 */
+        #b2e6ff 80%,   /* 淺藍 */
+        #e0f7ff 100%   /* 接近地平線 */
+    );
+}
+
+/* 🏖️ 沙灘區（獨立一層） */
+#sand {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 35%;
+
+    background: linear-gradient(
+        to bottom,
+        #f7d9a3 0%,    /* 淺沙 */
+        #f2c57c 50%,   /* 中沙 */
+        #e0a95a 100%   /* 深沙 */
+    );
+}
+
+/* 🌞 太陽 */
+#sun {
+    position: absolute;
+    top: 60px;
+    right: 120px;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+
+    background: radial-gradient(circle,
+        #fffde7 10%,
+        #fff176 40%,
+        #ffeb3b 60%,
+        rgba(255,235,59,0.3) 70%,
+        transparent 80%
+    );
+}
+
+/* ☁️ 雲 */
+.cloud {
+    position: absolute;
+    background: linear-gradient(to bottom, #ffffff, #f0f0f0);
+    border-radius: 50px;
+    opacity: 0.9;
+}
+
+.cloud::before,
+.cloud::after {
+    content: "";
+    position: absolute;
+    background: inherit;
+    border-radius: 50%;
+}
+
+.cloud::before {
+    width: 60%;
+    height: 120%;
+    top: -50%;
+    left: 10%;
+}
+
+.cloud::after {
+    width: 50%;
+    height: 100%;
+    top: -40%;
+    right: 10%;
+}
+
+/* 雲動畫 */
+@keyframes cloudMove {
+    0% { transform: translateX(-250px); }
+    100% { transform: translateX(120vw); }
+}
+
+/* 標題 */
+header {
+    position: fixed;
+    top: 10px;
+    left: 20px;
+    font-size: 32px;
+    font-weight: bold;
+    z-index: 10;
+}
+
+/* 分數 */
+#scoreBoard {
+    position: fixed;
+    top: 10px;
+    right: 20px;
+    font-size: 20px;
+    text-align: right;
+    z-index: 10;
+}
+
+/* 遊戲區 */
+#gameArea {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    z-index: 5;
+}
+
+/* 垃圾 */
+.trash {
+    position: absolute;
+    cursor: pointer;
+    user-select: none;
+    font-size: 24px;
+}
+
+/* 任務完成 */
+#message {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 36px;
+    display: none;
+    background: rgba(255,255,255,0.9);
+    padding: 20px;
+    border-radius: 10px;
+    z-index: 20;
+}
+
+/* AI提示 */
+#aiFeedback {
+    position: fixed;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 18px;
+    background: rgba(0,0,0,0.6);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 8px;
+    z-index: 10;
+}
+</style>
+</head>
+
+<body>
+
+<div id="sky"></div>
+<div id="sand"></div>
+
+<header>SDGs不塑永續-淨灘</header>
+
+<div id="scoreBoard">
+    分數：<span id="score">0</span><br>
+    剩餘：<span id="remain">50</span>
+</div>
+
+<div id="sun"></div>
+<div id="gameArea"></div>
+
+<div id="message">任務成功！🎉<br>前往下一關</div>
+
+<div id="aiFeedback">AI提醒：乾淨的沙灘，需要每個人一起努力 🏖️</div>
+
+<script>
+const trashTypes = [
+    { icon: "🧴", score: 5 },
+    { icon: "📄", score: 3 },
+    { icon: "🍱", score: 6 },
+    { icon: "🛍️", score: 4 },
+    { icon: "⬜", score: 2 },
+    { icon: "🥤", score: 5 },
+    { icon: "🧃", score: 4 }
+];
+
+const totalTrash = 50;
+let score = 0;
+let remain = totalTrash;
+
+const gameArea = document.getElementById("gameArea");
+const scoreEl = document.getElementById("score");
+const remainEl = document.getElementById("remain");
+const message = document.getElementById("message");
+
+function random(min, max) {
+    return Math.random() * (max - min) + min;
+}
+
+/* 垃圾 */
+function createTrash() {
+    for (let i = 0; i < totalTrash; i++) {
+        const t = trashTypes[Math.floor(Math.random() * trashTypes.length)];
+
+        const div = document.createElement("div");
+        div.className = "trash";
+        div.innerHTML = t.icon;
+
+        div.style.left = random(0, window.innerWidth - 30) + "px";
+        div.style.top = random(window.innerHeight * 0.65, window.innerHeight - 40) + "px";
+        div.style.transform = `rotate(${random(0, 360)}deg)`;
+
+        div.onclick = () => {
+            score += t.score;
+            remain--;
+            scoreEl.textContent = score;
+            remainEl.textContent = remain;
+            div.remove();
+
+            if (remain === 0) {
+                message.style.display = "block";
+            }
+        };
+
+        gameArea.appendChild(div);
+    }
+}
+
+/* 雲 */
+function createCloud() {
+    const cloud = document.createElement("div");
+    cloud.className = "cloud";
+
+    const size = random(120, 220);
+    cloud.style.width = size + "px";
+    cloud.style.height = size * 0.5 + "px";
+    cloud.style.top = random(30, 200) + "px";
+
+    const duration = random(50, 100);
+    cloud.style.animation = `cloudMove ${duration}s linear infinite`;
+    cloud.style.animationDelay = `-${random(0, duration)}s`;
+
+    document.body.appendChild(cloud);
+}
+
+/* 初始化 */
+createTrash();
+
+for (let i = 0; i < 8; i++) {
+    createCloud();
+}
+</script>
+
+</body>
+</html>
